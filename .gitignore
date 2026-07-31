@@ -1,0 +1,17 @@
+# Secrets
+.env
+
+# Local data (regenerate with data/load_dataset.py + train.py)
+db/fake_news.db
+models/*.joblib
+models/*.json
+
+# Python
+__pycache__/
+*.pyc
+
+# Logs
+logs/
+
+# Raw datasets (large, reproducible via README instructions)
+*.csv

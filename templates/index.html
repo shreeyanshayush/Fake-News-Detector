@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Verification Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <div class="masthead-top">
+      <span class="eyebrow">EST. TODAY &mdash; AUTOMATED WIRE DESK</span>
+      <span class="eyebrow eyebrow-right">{{ stats.total or 0 }} STORIES ON FILE</span>
+    </div>
+    <h1 class="masthead-title">The Verification Desk</h1>
+    <div class="masthead-rule"></div>
+    <div class="masthead-sub">
+      <span>Machine-read wire copy, cross-checked against a trained model</span>
+      {% if model_version %}
+        <span class="model-tag">model {{ model_version }}</span>
+      {% else %}
+        <span class="model-tag model-tag-warn">no model loaded &mdash; run train.py</span>
+      {% endif %}
+    </div>
+  </div>
+  {% if ticker_rows %}
+  <div class="ticker">
+    <div class="ticker-track">
+      {% for _pass in range(2) %}
+        {% for row in ticker_rows %}
+        <span class="ticker-item">
+          <span class="ticker-verdict {{ 'ticker-verdict-fake' if row.label == 0 else 'ticker-verdict-real' }}">{{ 'FAKE' if row.label == 0 else 'REAL' }}</span>
+          <span class="ticker-source">{{ row.source or 'WIRE' }}</span>
+          <span class="ticker-headline">{{ row.title or '(untitled)' }}</span>
+        </span>
+        <span class="ticker-sep">&diams;</span>
+        {% endfor %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</header>
+
+<main class="layout">
+
+  <section class="stats-strip reveal">
+    <div class="stat-block">
+      <span class="stat-number" id="stat-total">{{ stats.total or 0 }}</span>
+      <span class="stat-label">Classified</span>
+    </div>
+    <div class="stat-block stat-fake">
+      <span class="stat-number" id="stat-fake">{{ stats.fake_count or 0 }}</span>
+      <span class="stat-label">Flagged fake</span>
+    </div>
+    <div class="stat-block stat-real">
+      <span class="stat-number" id="stat-real">{{ stats.real_count or 0 }}</span>
+      <span class="stat-label">Verified real</span>
+    </div>
+    <div class="stat-block">
+      <span class="stat-number" id="stat-avg-confidence">{{ "%.0f"|format((stats.avg_confidence or 0) * 100) }}%</span>
+      <span class="stat-label">Avg. confidence</span>
+    </div>
+  </section>
+
+  <section class="chart-strip reveal">
+    <div class="chart-box">
+      <span class="eyebrow">FAKE / REAL SPLIT</span>
+      <canvas id="splitChart" height="140"></canvas>
+    </div>
+    <div class="chart-box chart-box-wide">
+      <span class="eyebrow">CLASSIFICATIONS OVER TIME</span>
+      <canvas id="trendChart" height="140"></canvas>
+    </div>
+  </section>
+
+  <section class="desk-grid">
+
+    <div class="feed-column">
+
+      <form class="filter-bar" id="filter-form" method="get" action="/">
+        <div class="filter-tabs" id="filter-tabs">
+          <a href="{{ url_for('index', q=search) }}" data-label="" class="tab {{ 'active' if active_filter == '' }}">All</a>
+          <a href="{{ url_for('index', label=0, q=search) }}" data-label="0" class="tab tab-fake {{ 'active' if active_filter == '0' }}">Fake</a>
+          <a href="{{ url_for('index', label=1, q=search) }}" data-label="1" class="tab tab-real {{ 'active' if active_filter == '1' }}">Real</a>
+        </div>
+        <input type="hidden" name="label" id="label-input" value="{{ active_filter }}">
+        <input class="search-input" type="text" name="q" id="search-input" placeholder="Search title or source&hellip;" value="{{ search }}" autocomplete="off">
+        <button class="search-btn" type="submit">Search</button>
+      </form>
+
+      <div id="feed-container">
+        {% include "_feed.html" %}
+      </div>
+
+    </div>
+
+    <aside class="side-column">
+      <div class="teletype-box reveal">
+        <div class="teletype-header">
+          <span class="eyebrow">TEST A HEADLINE</span>
+        </div>
+        <form id="classify-form">
+          <textarea name="text" id="classify-text" class="teletype-input" rows="5" placeholder="Paste a headline or article text to classify it on the spot&hellip;"></textarea>
+          <button class="teletype-btn" type="submit" id="classify-btn" {{ 'disabled' if model_missing }}>Run classification</button>
+        </form>
+        {% if model_missing %}
+          <p class="teletype-note">No trained model found. Run <code>python train.py</code> first.</p>
+        {% endif %}
+        <div id="classify-result"></div>
+      </div>
+
+      <div class="legend-box reveal">
+        <span class="eyebrow">READING THE STAMPS</span>
+        <p>A <strong class="legend-fake">FLAGGED</strong> stamp means the model's top-scoring class was fake. A <strong class="legend-real">VERIFIED</strong> stamp means real. Confidence reflects the model's certainty, not ground truth &mdash; treat borderline calls (below ~65%) as inconclusive. Click <strong>why?</strong> on any card to see the words that drove that call.</p>
+      </div>
+    </aside>
+
+  </section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  window.DASHBOARD_STATS = {{ {"fake": stats.fake_count or 0, "real": stats.real_count or 0}|tojson }};
+</script>
+<script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+
+</body>
+</html>

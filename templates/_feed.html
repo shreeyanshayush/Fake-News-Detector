@@ -1,0 +1,40 @@
+{% if rows|length == 0 %}
+  <div class="empty-state">
+    <p class="empty-title">Nothing on the wire yet.</p>
+    <p class="empty-body">
+      Run <code>fetch_news.py</code> to pull articles, then <code>predict.py</code>
+      to classify them &mdash; or use the form on the right to test a single headline right now.
+    </p>
+  </div>
+{% endif %}
+
+<div class="feed">
+  {% for row in rows %}
+  <article class="wire-card {{ 'card-fake' if row.label == 0 else 'card-real' }}" data-article-id="{{ row.id }}" style="--i: {{ loop.index0 }}">
+    <div class="stamp {{ 'stamp-fake' if row.label == 0 else 'stamp-real' }}">
+      {{ 'FLAGGED' if row.label == 0 else 'VERIFIED' }}
+    </div>
+    <div class="wire-card-meta">
+      <span class="wire-source">{{ row.source or 'Unknown source' }}</span>
+      <span class="wire-dot">&middot;</span>
+      <span class="wire-date">{{ row.published_at or 'undated' }}</span>
+    </div>
+    <h2 class="wire-headline">
+      {% if row.url %}
+        <a href="{{ row.url }}" target="_blank" rel="noopener">{{ row.title or '(untitled)' }}</a>
+      {% else %}
+        {{ row.title or '(untitled)' }}
+      {% endif %}
+    </h2>
+    <div class="wire-card-footer">
+      <span class="confidence-label">confidence</span>
+      <div class="confidence-bar">
+        <div class="confidence-fill {{ 'fill-fake' if row.label == 0 else 'fill-real' }}" data-width="{{ (row.confidence * 100)|round(1) }}"></div>
+      </div>
+      <span class="confidence-value">{{ "%.1f"|format(row.confidence * 100) }}%</span>
+      <button class="why-btn" type="button" data-article-id="{{ row.id }}">why?</button>
+    </div>
+    <div class="explain-panel" id="explain-{{ row.id }}"></div>
+  </article>
+  {% endfor %}
+</div>

@@ -1,0 +1,12 @@
+pandas
+numpy
+scikit-learn
+joblib
+requests
+flask
+python-dotenv
+
+# Optional, only needed for train_transformer.py / predict_transformer.py.
+# This pulls in PyTorch (~500MB-1GB depending on platform), so it's kept
+# separate from the core requirements above.
+# sentence-transformers
